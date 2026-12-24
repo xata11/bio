@@ -30,13 +30,74 @@
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
             text-align: center;
         }
-        input, select {
+        input {
             margin: 5px; 
             padding: 8px; 
             width: 90%; 
             border: 1px solid #ccc;
             border-radius: 5px;
+         /*   
+    font-weight: bold;
+*/
+        }
+        .inline-row {
+            display: flex;
+            gap: 10px;
+            width: 90%;
+            margin: 5px auto 10px auto;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .inline-field {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+        }
+        .inline-field label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        .inline-field input {
+            width: 100%;
+            margin: 0;
             box-sizing: border-box;
+        }
+        .fee-details {
+            display: none;
+            margin-top: 6px;
+            font-size: 13px;
+        }
+        .fee-details summary {
+            cursor: pointer;
+            color: #28a745;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            user-select: none;
+        }
+        .fee-details summary:hover {
+            text-decoration: underline;
+        }
+        .fee-details-content {
+            margin-top: 8px;
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .fee-details-content p {
+            margin: 5px 0;
+        }
+        .fee-details-content select {
+            padding: 4px 6px;
+            font-size: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-left: 4px;
         }
         button {
             padding: 10px; 
@@ -145,21 +206,34 @@
             <label>Revenue from Monetag ($): </label>
             <input type="text" id="revenueUnique" placeholder="Enter revenue in USD" style="font-weight: bold; font-size: 18px;"><br>
             
-            <label>Exchange Rate (₦ per $): </label>
-            <input type="text" id="exchangeRateUnique" value="1500"><br>
-
-            <label>Company Fee (%): </label>
-            <input type="text" inputmode="decimal" id="companyFeeUnique" placeholder="e.g., 10 or 7" style="font-weight: bold; font-size: 16px;"><br>
-
-            <label>Take Fee From: </label>
-            <select id="feeBaseUnique">
-                <option value="revenue">Total Revenue (Gross)</option>
-                <option value="profit">Net Profit Only</option>
-            </select><br>
+            <div class="inline-row">
+                <div class="inline-field">
+                    <label for="exchangeRateUnique">Exchange Rate (₦/$):</label>
+                    <input type="text" id="exchangeRateUnique" value="1500">
+                </div>
+                <div class="inline-field">
+                    <label for="companyFeeUnique">Company Fee (%):</label>
+                    <input type="text" inputmode="decimal" id="companyFeeUnique" placeholder="e.g. 10 or 7">
+                </div>
+            </div>
             
             <button onclick="calculateProfitUnique()">Calculate</button>
             
-            <div class="result" id="outputUnique" style="margin-top: 12px;"></div>
+            <div class="result" id="outputUnique"></div>
+
+            <details class="fee-details" id="feeDetailsUnique">
+                <summary id="feeSummaryUnique">Fee details</summary>
+                <div class="fee-details-content">
+                    <p style="margin-bottom: 8px;">
+                        <label for="feeBaseUnique">Take Fee From:</label>
+                        <select id="feeBaseUnique" onchange="calculateProfitUnique()">
+                            <option value="revenue">Total Revenue (Gross)</option>
+                            <option value="profit">Net Profit Only</option>
+                        </select>
+                    </p>
+                    <div id="feeBreakdownUnique"></div>
+                </div>
+            </details>
         </div>
     </div>
     
@@ -180,31 +254,34 @@
             let feeBase = document.getElementById('feeBaseUnique').value;
             
             let revenueNGN = revenueUSD * exchangeRate;
-            let grossNetProfit = revenueNGN - adSpend;
-
-            let companyCutNGN = 0;
-            if (feeBase === 'revenue') {
-                companyCutNGN = revenueNGN * (feePercent / 100);
-            } else {
-                companyCutNGN = grossNetProfit > 0 ? grossNetProfit * (feePercent / 100) : 0;
-            }
-
-            let payoutAfterFeeNGN = revenueNGN - companyCutNGN;
-            let finalNetProfit = grossNetProfit - companyCutNGN;
-            let netProfitMargin = (revenueNGN > 0) ? (finalNetProfit / revenueNGN) * 100 : 0;
-            let profitPercentage = (adSpend > 0) ? (finalNetProfit / adSpend) * 100 : 0;
-            let feeLabel = feeBase === 'revenue' ? 'Total Revenue' : 'Net Profit';
+            let netProfit = revenueNGN - adSpend;
+            let netProfitMargin = (revenueNGN > 0) ? (netProfit / revenueNGN) * 100 : 0;
+            let profitPercentage = (adSpend > 0) ? (netProfit / adSpend) * 100 : 0;
             
             document.getElementById('outputUnique').innerHTML = `
                 <p style="display: none;"><strong>Net Profit Margin:</strong> ${netProfitMargin.toFixed(2)}%</p>
-                <p><strong>Amount Made in Naira (Gross):</strong> ₦${formatNumberUnique(revenueNGN)}</p>
-                <p><strong>Company Cut (${feePercent}% of ${feeLabel}):</strong> -₦${formatNumberUnique(companyCutNGN)}</p>
-                <p><strong>Total Payout Left for You:</strong> ₦${formatNumberUnique(payoutAfterFeeNGN)}</p>
-                <p><strong>Profit Before Company Cut:</strong> ₦${formatNumberUnique(grossNetProfit)}</p>
-                <hr style="border: 0; border-top: 1px solid #ddd; margin: 10px 0;">
-                <p><strong>My Final Net Profit: ₦${formatNumberUnique(finalNetProfit)}</strong></p>
-                <p><strong>Profit Percentage (ROI):</strong> ${profitPercentage.toFixed(2)}%</p>
+                <p><strong>Profit Percentage:</strong> ${profitPercentage.toFixed(2)}%</p>
+                <p><strong>Amount Made in Naira:</strong> ₦${formatNumberUnique(revenueNGN)}</p>
+                <p><strong>My Net Profit: ₦${formatNumberUnique(netProfit)}</strong></p>
             `;
+
+            let companyCutNGN = (feeBase === 'revenue')
+                ? revenueNGN * (feePercent / 100)
+                : (netProfit > 0 ? netProfit * (feePercent / 100) : 0);
+
+            let payoutAfterFeeNGN = revenueNGN - companyCutNGN;
+            let finalNetProfit = netProfit - companyCutNGN;
+            let finalProfitPercentage = (adSpend > 0) ? (finalNetProfit / adSpend) * 100 : 0;
+            let feeLabel = feeBase === 'revenue' ? 'Total Revenue' : 'Net Profit';
+
+            document.getElementById('feeSummaryUnique').textContent = `Fee details (${feePercent}%)`;
+            document.getElementById('feeBreakdownUnique').innerHTML = `
+                <p><strong>Company Cut (${feePercent}% of ${feeLabel}):</strong> -₦${formatNumberUnique(companyCutNGN)}</p>
+                <p><strong>Total Left for You:</strong> ₦${formatNumberUnique(payoutAfterFeeNGN)}</p>
+                <p><strong>Final Net Profit: ₦${formatNumberUnique(finalNetProfit)}</strong></p>
+                <p><strong>Final Profit Percentage:</strong> ${finalProfitPercentage.toFixed(2)}%</p>
+            `;
+            document.getElementById('feeDetailsUnique').style.display = 'block';
         }
     </script>
 
